@@ -10,9 +10,9 @@
 ### 2. CLI Experience (Polish)
 - [x] **Eval Command**: Enhance output with boxed results and dynamic execution traces.
 - [x] **Lint Command**: Enhance output with boxed results and syntax highlighting.
-- [x] **Extract Command**: Full wizard, resolution loop, refiner, draft package output, `--resume` flag.
+- [x] **Compile Command**: Full wizard, resolution loop, refiner, draft package output, `--resume` flag. (renamed from `extract`)
 - [x] **GSI Command**: `rune gsi <file>` — generate synthetic test inputs (path coverage + boundary cases).
-- [ ] **SOP Commands**: Update `sop:lint`, `sop:check`, and `sop:compile` to use the new `printBoxed` and `formatExplanation` UI helpers for consistency.
+- [ ] **Spec Commands**: Update `spec:lint`, `spec:check`, and `spec:compile` to use the new `printBoxed` and `formatExplanation` UI helpers for consistency.
 - [ ] **Help Command**: Polish `--help` output for all commands.
 - [ ] **Init Command**: Create a `rune init` command to scaffold a new policy file.
 - [ ] **Version Command**: Add `rune version` to display CLI and Core versions.
@@ -39,16 +39,16 @@
 ### S1 — `rune start` (Meta entry point)
 **Priority: High — easy win, big discoverability improvement**
 
-Replace `rune extract` as the primary entry point with a `rune start` TUI router that asks
+Replace `rune compile` as the primary entry point with a `rune start` TUI router that asks
 "What do you want to do?" and routes to the appropriate workflow:
 
 ```
 What do you want to do today?
-  ❯ Extract a policy from a document
+  ❯ Compile a recipe into a policy
     Resume and refine an existing draft
     Generate synthetic test inputs   (gsi)
     Pull a policy from the store
-    Write a new policy from scratch  (interview)
+    Write a new recipe from scratch  (interview)
 ```
 
 - All existing commands remain accessible directly via CLI flags for power users / CI
@@ -57,23 +57,21 @@ What do you want to do today?
 
 ---
 
-### S2 — Dev-friendly rename
-**Priority: Medium — cheap while the surface area is small, expensive after a registry exists**
+### S2 — Dev-friendly rename ✅ Done
+**Completed before v0.1.0 public release**
 
-Adopt clearer, developer-native terminology throughout the CLI, docs, and package names:
+Terminology adopted throughout CLI, docs, and packages:
 
-| Current | Proposed | Rationale |
-|---------|----------|-----------|
+| Was | Now | Rationale |
+|-----|-----|-----------|
 | SOP (Standard Operating Procedure) | **Recipe** | Connotes reproducibility, composability, sharing |
-| `ingest` | **compile** | Source doc → machine-readable rule file |
-| Draft package | **Artifact** | The compiled output bundle |
-| `rune extract` | `rune compile` | Dev-natural: "compile this SOP into a policy" |
-| `.rune` extension | Keep `.rune` | Already clean, no change needed |
-
-Notes:
-- `rune compile sop.txt` reads more naturally for developers than `rune extract`
-- "Artifact" conflicts with the build-artifact meaning in CI/CD — consider `bundle` or `package`
-- Rename should be a single coordinated change across CLI, docs, and packages before v1.0
+| `rune extract` | `rune compile` | Dev-natural: "compile this recipe into a policy" |
+| `extract.ts` / `registerExtract` | `compile.ts` / `registerCompile` | Internal consistency |
+| `sop-generator.ts`, `sop-interview.ts` | `recipe-generator.ts`, `recipe-interview.ts` | File naming |
+| `SopSpec`, `SopInputSpec`, etc. | `RecipeSpec`, `RecipeInputSpec`, etc. | Type naming |
+| Draft package | Keep `draft` | "Artifact" conflicts with CI/CD conventions |
+| `ingest()` | Keep `ingest()` | Internal pipeline function, not user-facing |
+| `.rune` extension | Keep `.rune` | Already clean |
 
 ---
 
@@ -109,19 +107,19 @@ Do this after:
 
 ---
 
-### S4 — Extract as a Service
+### S4 — Compile as a Service
 **Priority: Medium — pursue when integrators ask**
 
-Expose `@rune/ingestion` as a hosted API so teams can integrate policy extraction into their
+Expose `@rune/ingestion` as a hosted API so teams can integrate policy compilation into their
 pipelines without managing LLM keys or running the CLI.
 
 **API surface:**
 ```
-POST /v1/extract
+POST /v1/compile
   body: { document: string, provider?: "deepseek"|"openai", context?: { target, scope } }
   returns: { policy: string, valid: boolean, errors: [], warnings: [], retries: number }
 
-POST /v1/extract/batch
+POST /v1/compile/batch
   body: { documents: string[] }
 
 GET /v1/health

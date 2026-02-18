@@ -5,7 +5,7 @@ import { registerEval } from "./commands/eval.js";
 import { registerSpecCheck } from "./commands/spec-check.js";
 import { registerSpecLint } from "./commands/spec-lint.js";
 import { registerSpecCompile } from "./commands/spec-compile.js";
-import { registerExtract } from "./commands/extract.js";
+import { registerCompile } from "./commands/compile.js";
 import { registerGsi } from "./commands/gsi.js";
 import { printBanner } from "./ui.js";
 
@@ -26,7 +26,7 @@ registerEval(program);
 registerSpecCheck(program);
 registerSpecLint(program);
 registerSpecCompile(program);
-registerExtract(program);
+registerCompile(program);
 registerGsi(program);
 
 program.parse();

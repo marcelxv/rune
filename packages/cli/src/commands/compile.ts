@@ -341,7 +341,7 @@ async function runResume(opts: {
   for (const p of [policyPath, warningsPath, sourcePath]) {
     if (!existsSync(p)) {
       printError(`Draft package missing required file: ${p}`);
-      printError(`Run \`rune extract --draft-dir ${draftDir}\` first to create a complete draft.`);
+      printError(`Run \`rune compile --draft-dir ${draftDir}\` first to create a complete draft.`);
       process.exit(1);
     }
   }
@@ -505,10 +505,10 @@ async function runResume(opts: {
   }
 }
 
-export function registerExtract(program: Command): void {
+export function registerCompile(program: Command): void {
   program
-    .command("extract [file]")
-    .description("Extract a RUNE policy from a document using an LLM")
+    .command("compile [file]")
+    .description("Compile a natural-language document into a RUNE policy using an LLM")
     .option("--provider <name>", "LLM provider (openai, deepseek)")
     .option("--api-key <key>", "API key (or set DEEPSEEK_API_KEY / OPENAI_API_KEY)")
     .option("--text <string>", "Inline text input instead of a file")

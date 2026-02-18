@@ -13,13 +13,13 @@ export type {
 } from "./types.js";
 export { preProcess, type PreParseResult } from "./pre-parser.js";
 export {
-  generateSopFromSpec,
-  analyzePolicyDescription,
-  type SopSpec,
-  type SopInputSpec,
-  type SopRuleSpec,
-  type PolicyDraft,
-} from "./sop-generator.js";
+  generateRecipeFromSpec,
+  analyzeRecipeDescription,
+  type RecipeSpec,
+  type RecipeInputSpec,
+  type RecipeRuleSpec,
+  type RecipeDraft,
+} from "./recipe-generator.js";
 
 export { extractText } from "./extractor.js";
 export {

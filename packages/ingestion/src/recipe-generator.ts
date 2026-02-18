@@ -2,32 +2,32 @@ import type { LLMProvider } from "./types.js";
 
 // ── Spec types ────────────────────────────────────────────────────────────────
 
-export interface SopInputSpec {
+export interface RecipeInputSpec {
   name: string;
   type: "boolean" | "number" | "string" | "enum";
   enumValues?: string[];
   description: string;
 }
 
-export interface SopRuleSpec {
+export interface RecipeRuleSpec {
   conditions: string;
   outcome: string;
 }
 
-export interface SopSpec {
+export interface RecipeSpec {
   topic: string;
   decisionSummary: string;
   outcomes: string[];
-  inputs: SopInputSpec[];
-  rules: SopRuleSpec[];
+  inputs: RecipeInputSpec[];
+  rules: RecipeRuleSpec[];
   edgeCases: string[];
 }
 
 // ── Generation prompt ─────────────────────────────────────────────────────────
 
-const GENERATION_PROMPT = `You are a Standard Operating Procedure (SOP) writer specializing in policy documents designed for deterministic rule extraction.
+const GENERATION_PROMPT = `You are a policy recipe writer specializing in documents designed for deterministic rule extraction.
 
-You will receive structured interview answers describing a business decision process. Generate a clean, complete SOP in plain text.
+You will receive structured interview answers describing a business decision process. Generate a clean, complete policy recipe in plain text.
 
 STRICT WRITING RULES — violating any of these makes the document impossible to extract correctly:
 
@@ -37,7 +37,7 @@ STRICT WRITING RULES — violating any of these makes the document impossible to
 
 2. Every possible outcome must be explicitly named (use the exact names provided).
 
-3. The document must be fully self-contained. Do NOT reference other SOPs, guidelines, or external documents. All logic must be inline.
+3. The document must be fully self-contained. Do NOT reference other recipes, guidelines, or external documents. All logic must be inline.
 
 4. Every obligation must name who or what performs it.
    BAD:  "the form should be reviewed"
@@ -53,7 +53,7 @@ STRICT WRITING RULES — violating any of these makes the document impossible to
 
 OUTPUT FORMAT — use this exact structure:
 
-[TOPIC] Standard Operating Procedure
+[TOPIC] Policy Recipe
 
 OVERVIEW
 
@@ -91,7 +91,7 @@ OUTPUT REFERENCE
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
-function buildPrompt(spec: SopSpec): string {
+function buildPrompt(spec: RecipeSpec): string {
   const lines: string[] = [
     `Topic: ${spec.topic}`,
     `Decision: ${spec.decisionSummary}`,
@@ -142,7 +142,7 @@ JSON schema:
 {
   "outcomes": ["approve", "reject", "escalate"],
   "inputs": [
-    {"name": "test_result", "type": "enum", "enumValues": ["clear", "positive", "consider"], "description": "Result of the TB skin test"},
+    {"name": "test_result", "type": "enum", "enumValues": ["clear", "positive", "consider"], "description": "Result of the background check"},
     {"name": "identity_match", "type": "boolean", "description": "Identity details on document match the professional profile"}
   ],
   "rules": [
@@ -170,22 +170,22 @@ function parseJsonSafely<T>(raw: string, fallback: T): T {
 
 // ── Suggestion function ───────────────────────────────────────────────────────
 
-export interface PolicyDraft {
+export interface RecipeDraft {
   outcomes: string[];
-  inputs: SopInputSpec[];
-  rules: SopRuleSpec[];
+  inputs: RecipeInputSpec[];
+  rules: RecipeRuleSpec[];
   edgeCases: string[];
 }
 
 /**
- * From just a topic + one-sentence description, infer a complete policy draft.
+ * From just a topic + one-sentence description, infer a complete recipe draft.
  * Single LLM call. Returns structured data the user reviews and adjusts.
  */
-export async function analyzePolicyDescription(
+export async function analyzeRecipeDescription(
   topic: string,
   decisionSummary: string,
   provider: LLMProvider
-): Promise<PolicyDraft> {
+): Promise<RecipeDraft> {
   const prompt = [
     ANALYZE_PROMPT,
     ``,
@@ -194,7 +194,7 @@ export async function analyzePolicyDescription(
   ].join("\n");
 
   const raw = await provider.generate(prompt);
-  return parseJsonSafely<PolicyDraft>(raw, {
+  return parseJsonSafely<RecipeDraft>(raw, {
     outcomes: [],
     inputs: [],
     rules: [],
@@ -205,11 +205,11 @@ export async function analyzePolicyDescription(
 // ── Public API ────────────────────────────────────────────────────────────────
 
 /**
- * Generate a complete, extraction-friendly SOP from structured interview answers.
- * The generated SOP follows all rules that make it clean to extract into Rune.
+ * Generate a complete, extraction-friendly policy recipe from structured interview answers.
+ * The generated recipe follows all rules that make it clean to extract into Rune.
  */
-export async function generateSopFromSpec(
-  spec: SopSpec,
+export async function generateRecipeFromSpec(
+  spec: RecipeSpec,
   provider: LLMProvider
 ): Promise<string> {
   const prompt = [
@@ -218,7 +218,7 @@ export async function generateSopFromSpec(
     `--- INTERVIEW ANSWERS ---`,
     buildPrompt(spec),
     ``,
-    `Generate the complete SOP now. Plain text only, no markdown fences.`,
+    `Generate the complete policy recipe now. Plain text only, no markdown fences.`,
   ].join("\n");
 
   const raw = await provider.generate(prompt);

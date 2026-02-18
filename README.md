@@ -77,7 +77,7 @@ terminal reject
 | `spec:check <file>` | Validate a `.runespec.json` schema |
 | `spec:lint <file>` | Semantic lint of a `.runespec.json` |
 | `spec:compile <file>` | Compile a `.runespec.json` to `.rune` |
-| `extract [file]` | Extract a policy from a document using an LLM |
+| `compile [file]` | Compile a document into a policy using an LLM |
 
 ### Lint
 
@@ -98,11 +98,11 @@ Path       review -> manual_check -> approve
 Steps      3
 ```
 
-### Extract (LLM)
+### Compile (LLM)
 
 ```bash
-npm run rune -- extract sop.pdf --provider openai --api-key $OPENAI_API_KEY --out policy.rune
-npm run rune -- extract --text "approve if score < 50, else reject" --provider deepseek --api-key $DEEPSEEK_API_KEY
+npm run rune -- compile recipe.txt --provider openai --api-key $OPENAI_API_KEY --out policy.rune
+npm run rune -- compile --text "approve if score < 50, else reject" --provider deepseek --api-key $DEEPSEEK_API_KEY
 ```
 
 Use `--draft-dir ./draft` to write a full analysis package:

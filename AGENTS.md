@@ -136,18 +136,18 @@ node packages/cli/dist/index.js gsi <file.rune>
 # "boundary" cases: T-1, T, T+1 for every numeric threshold in the policy
 ```
 
-### Extract a policy from a document (LLM-powered)
+### Compile a policy from a document (LLM-powered)
 ```bash
-node packages/cli/dist/index.js extract <sop.txt> \
+node packages/cli/dist/index.js compile <recipe.txt> \
   --provider deepseek \
   --api-key $DEEPSEEK_API_KEY \
   --draft-dir ./draft/my-policy
 
 # Interactive wizard (no args):
-node packages/cli/dist/index.js extract
+node packages/cli/dist/index.js compile
 
 # Resume and refine an existing draft:
-node packages/cli/dist/index.js extract --resume ./draft/my-policy
+node packages/cli/dist/index.js compile --resume ./draft/my-policy
 ```
 
 **Draft package output** (`--draft-dir`):
@@ -202,10 +202,10 @@ node packages/cli/dist/index.js gsi policy.rune --out policy.test.json
 # Test cases cover all reachable terminals + numeric boundary values
 ```
 
-### Task: Extract a policy from a document
+### Task: Compile a policy from a document
 
-Use `extract` with `--draft-dir`. After extraction, read `warnings.json` for issues.
-The wizard (`extract` with no args) guides through provider selection and refinement.
+Use `compile` with `--draft-dir`. After compilation, read `warnings.json` for issues.
+The wizard (`compile` with no args) guides through provider selection and refinement.
 
 ---
 
@@ -226,21 +226,21 @@ packages/
       commands/
         lint.ts
         eval.ts
-        gsi.ts       Generate synthetic inputs
-        extract.ts   LLM extraction wizard
-      wizard.ts      Interactive extract wizard
-      sop-interview.ts  Policy interview (AI-assisted)
-      resolution.ts  Warning resolution UI
-      ui.ts          Theme, printBoxed, etc.
+        gsi.ts          Generate synthetic inputs
+        compile.ts      LLM compilation wizard
+      wizard.ts         Interactive compile wizard
+      recipe-interview.ts  Recipe interview (AI-assisted)
+      resolution.ts     Warning resolution UI
+      ui.ts             Theme, printBoxed, etc.
 
   ingestion/   @rune/ingestion — LLM extraction pipeline
     src/
-      ingestion.ts   Main extract pipeline
-      pre-parser.ts  Deterministic relevance filter + critique
-      analyzer.ts    Draft analyzer
-      refiner.ts     Policy refiner
-      sop-generator.ts  SOP/policy draft generation
-      provider.ts    LLM provider adapters (DeepSeek, OpenAI)
+      ingestion.ts      Main extraction pipeline
+      pre-parser.ts     Deterministic relevance filter + critique
+      analyzer.ts       Draft analyzer
+      refiner.ts        Policy refiner
+      recipe-generator.ts  Recipe/policy draft generation
+      provider.ts       LLM provider adapters (DeepSeek, OpenAI)
 
 spec/          Language specification documents
 test-suite/    Integration tests and fixtures

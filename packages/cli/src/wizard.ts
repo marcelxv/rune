@@ -4,7 +4,7 @@ import { readFileSync, existsSync } from "node:fs";
 import { basename, extname, join } from "node:path";
 import { createProvider } from "@rune/ingestion";
 import { theme } from "./ui.js";
-import { runSopInterview } from "./sop-interview.js";
+import { runRecipeInterview } from "./recipe-interview.js";
 
 // ── Step breadcrumb ──────────────────────────────────────────────────────────
 
@@ -68,7 +68,7 @@ export async function runExtractWizard(): Promise<WizardResult | null> {
     options: [
       { value: "file",      label: "Provide a file path",       hint: "PDF, markdown, or plain text" },
       { value: "text",      label: "Enter text directly",        hint: "Paste the document content inline" },
-      { value: "interview", label: "I don't have a document yet", hint: "Answer questions and Rune writes the SOP for you" },
+      { value: "interview", label: "I don't have a document yet", hint: "Answer questions and Rune writes the recipe for you" },
     ],
   });
   if (p.isCancel(sourceMode)) { p.cancel("Cancelled."); return null; }
@@ -151,7 +151,7 @@ export async function runExtractWizard(): Promise<WizardResult | null> {
   advance(steps, "provider");
 
   // ── Interview (when no document) ─────────────────────────────────────────
-  // Runs after provider is known since it needs the LLM to generate the SOP.
+  // Runs after provider is known since it needs the LLM to generate the recipe.
 
   if (sourceMode === "interview") {
     let provider;
@@ -162,10 +162,10 @@ export async function runExtractWizard(): Promise<WizardResult | null> {
       return null;
     }
 
-    const interviewResult = await runSopInterview(provider);
+    const interviewResult = await runRecipeInterview(provider);
     if (!interviewResult) return null;
 
-    documentText = interviewResult.sopText;
+    documentText = interviewResult.recipeText;
     sourcePath   = interviewResult.sourcePath;
   }
 

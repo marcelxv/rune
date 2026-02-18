@@ -1,12 +1,12 @@
 import * as p from "@clack/prompts";
 import ora from "ora";
 import {
-  generateSopFromSpec,
-  analyzePolicyDescription,
-  type SopSpec,
-  type SopInputSpec,
-  type SopRuleSpec,
-  type PolicyDraft,
+  generateRecipeFromSpec,
+  analyzeRecipeDescription,
+  type RecipeSpec,
+  type RecipeInputSpec,
+  type RecipeRuleSpec,
+  type RecipeDraft,
   type LLMProvider,
 } from "@rune/ingestion";
 import { theme } from "./ui.js";
@@ -27,14 +27,14 @@ function aiLabel(text: string): string {
 async function collectTopic(): Promise<{ topic: string; decisionSummary: string } | null> {
   const topic = await p.text({
     message: "What is this policy about?",
-    placeholder: "e.g. TB test validation, refund approval, access control",
+    placeholder: "e.g. refund approval, access control, document validation",
     validate: (v) => (!v?.trim() ? "Required" : undefined),
   });
   if (p.isCancel(topic)) return null;
 
   const decisionSummary = await p.text({
     message: "In one sentence — what decision does this policy make?",
-    placeholder: "e.g. Approve or reject a TB test submitted by a healthcare professional",
+    placeholder: "e.g. Approve or reject a refund request based on purchase history and tier",
     validate: (v) => (!v?.trim() ? "Required" : undefined),
   });
   if (p.isCancel(decisionSummary)) return null;
@@ -63,7 +63,6 @@ async function reviewOutcomes(suggested: string[]): Promise<string[] | null> {
 
   const outcomes: string[] = [...(kept as unknown as string[])];
 
-  // Add custom outcomes
   while (true) {
     const more = await p.confirm({ message: "Add a custom outcome?" });
     if (p.isCancel(more) || !more) break;
@@ -91,7 +90,7 @@ async function reviewOutcomes(suggested: string[]): Promise<string[] | null> {
 
 // ── Inputs review ─────────────────────────────────────────────────────────────
 
-function formatInputLabel(inp: SopInputSpec): string {
+function formatInputLabel(inp: RecipeInputSpec): string {
   const typeStr =
     inp.type === "enum" && inp.enumValues?.length
       ? `enum(${inp.enumValues.join(", ")})`
@@ -99,7 +98,7 @@ function formatInputLabel(inp: SopInputSpec): string {
   return `${inp.name}  ${theme.dim(`(${typeStr})`)}  —  ${inp.description}`;
 }
 
-async function collectOneInput(index: number): Promise<SopInputSpec | null> {
+async function collectOneInput(index: number): Promise<RecipeInputSpec | null> {
   console.log(`\n${theme.dim(`Input ${index}`)}`);
 
   const name = await p.text({
@@ -140,20 +139,20 @@ async function collectOneInput(index: number): Promise<SopInputSpec | null> {
 
   const description = await p.text({
     message: "What does this represent?",
-    placeholder: "e.g. Result of the TB skin test",
+    placeholder: "e.g. Result of the background check",
     validate: (v) => (!v?.trim() ? "Required" : undefined),
   });
   if (p.isCancel(description)) return null;
 
   return {
     name: (name as string).trim(),
-    type: type as SopInputSpec["type"],
+    type: type as RecipeInputSpec["type"],
     enumValues,
     description: (description as string).trim(),
   };
 }
 
-async function reviewInputs(suggested: SopInputSpec[]): Promise<SopInputSpec[] | null> {
+async function reviewInputs(suggested: RecipeInputSpec[]): Promise<RecipeInputSpec[] | null> {
   p.note(
     `AI inferred these inputs based on your description.\n` +
     theme.dim("Deselect any that don't apply. You can add custom inputs after."),
@@ -172,9 +171,8 @@ async function reviewInputs(suggested: SopInputSpec[]): Promise<SopInputSpec[] |
   });
   if (p.isCancel(kept)) return null;
 
-  const inputs: SopInputSpec[] = (kept as unknown as string[]).map((i) => suggested[Number(i)]!);
+  const inputs: RecipeInputSpec[] = (kept as unknown as string[]).map((i) => suggested[Number(i)]!);
 
-  // Add custom inputs
   while (true) {
     const more = await p.confirm({ message: "Add a custom input?" });
     if (p.isCancel(more) || !more) break;
@@ -194,16 +192,16 @@ async function reviewInputs(suggested: SopInputSpec[]): Promise<SopInputSpec[] |
 
 // ── Rules review ──────────────────────────────────────────────────────────────
 
-function formatRuleLabel(r: SopRuleSpec): string {
+function formatRuleLabel(r: RecipeRuleSpec): string {
   return `WHEN ${r.conditions}  →  ${theme.dim(r.outcome)}`;
 }
 
-async function collectOneRule(index: number, outcomes: string[]): Promise<SopRuleSpec | null> {
+async function collectOneRule(index: number, outcomes: string[]): Promise<RecipeRuleSpec | null> {
   console.log(`\n${theme.dim(`Rule ${index}`)}`);
 
   const conditions = await p.text({
     message: "When these conditions apply:",
-    placeholder: "e.g. test_result is \"negative\" AND identity_match is true",
+    placeholder: `e.g. amount > 500 AND customer_tier == "standard"`,
     validate: (v) => (!v?.trim() ? "Required" : undefined),
   });
   if (p.isCancel(conditions)) return null;
@@ -220,7 +218,7 @@ async function collectOneRule(index: number, outcomes: string[]): Promise<SopRul
   };
 }
 
-async function reviewRules(suggested: SopRuleSpec[], outcomes: string[]): Promise<SopRuleSpec[] | null> {
+async function reviewRules(suggested: RecipeRuleSpec[], outcomes: string[]): Promise<RecipeRuleSpec[] | null> {
   p.note(
     `AI inferred these decision rules.\n` +
     theme.dim("Deselect any that don't apply. Add custom rules after."),
@@ -239,9 +237,8 @@ async function reviewRules(suggested: SopRuleSpec[], outcomes: string[]): Promis
   });
   if (p.isCancel(kept)) return null;
 
-  const rules: SopRuleSpec[] = (kept as unknown as string[]).map((i) => suggested[Number(i)]!);
+  const rules: RecipeRuleSpec[] = (kept as unknown as string[]).map((i) => suggested[Number(i)]!);
 
-  // Add custom rules
   while (true) {
     const more = await p.confirm({ message: "Add a custom rule?" });
     if (p.isCancel(more) || !more) break;
@@ -251,13 +248,12 @@ async function reviewRules(suggested: SopRuleSpec[], outcomes: string[]): Promis
     rules.push(rule);
   }
 
-  // Coverage warning
   const covered = new Set(rules.map((r) => r.outcome));
   const uncovered = outcomes.filter((o) => !covered.has(o));
   if (uncovered.length > 0) {
     p.note(
       `These outcomes have no rule: ${uncovered.map((o) => theme.warning(o)).join(", ")}\n` +
-      theme.dim("The SOP generator will treat them as the default else path."),
+      theme.dim("The recipe generator will treat them as the default else path."),
       "Coverage warning"
     );
   }
@@ -292,7 +288,6 @@ async function reviewEdgeCases(suggested: string[]): Promise<string[] | null> {
     edgeCases = (kept as unknown as string[]).map((i) => suggested[Number(i)]!);
   }
 
-  // Add custom edge cases
   while (true) {
     const more = await p.confirm({
       message: suggested.length > 0 ? "Add a custom edge case?" : "Are there any edge cases or exceptions?",
@@ -302,7 +297,7 @@ async function reviewEdgeCases(suggested: string[]): Promise<string[] | null> {
 
     const desc = await p.text({
       message: "Describe the exception:",
-      placeholder: "e.g. If SSN is missing, use DOB + full name. Approve if both match, reject otherwise.",
+      placeholder: "e.g. If ID is missing, use DOB + full name. Approve if both match, reject otherwise.",
       validate: (v) => (!v?.trim() ? "Required" : undefined),
     });
     if (p.isCancel(desc)) return null;
@@ -314,33 +309,29 @@ async function reviewEdgeCases(suggested: string[]): Promise<string[] | null> {
 
 // ── Main interview ────────────────────────────────────────────────────────────
 
-export interface InterviewResult {
-  sopText: string;
+export interface RecipeInterviewResult {
+  recipeText: string;
   sourcePath: string;
 }
 
-export async function runSopInterview(provider: LLMProvider): Promise<InterviewResult | null> {
+export async function runRecipeInterview(provider: LLMProvider): Promise<RecipeInterviewResult | null> {
   console.log(
-    `\n${theme.bold("SOP Draft Interview")}\n` +
+    `\n${theme.bold("Recipe Interview")}\n` +
     theme.dim("Describe your policy in two sentences. AI will infer the full spec — you review and adjust.\n")
   );
-
-  // ── Step 1: Topic only ───────────────────────────────────────────────────
 
   section("1 / 2  — Describe your policy");
   const topicResult = await collectTopic();
   if (!topicResult) { p.cancel("Cancelled."); return null; }
-
-  // ── Step 2: AI analysis ──────────────────────────────────────────────────
 
   console.log();
   const analysisSpinner = ora({ color: "cyan" }).start(
     `${theme.bold("Analyzing")} your policy description…`
   );
 
-  let draft: PolicyDraft;
+  let draft: RecipeDraft;
   try {
-    draft = await analyzePolicyDescription(
+    draft = await analyzeRecipeDescription(
       topicResult.topic,
       topicResult.decisionSummary,
       provider
@@ -357,35 +348,25 @@ export async function runSopInterview(provider: LLMProvider): Promise<InterviewR
     "Important"
   );
 
-  // ── Step 3: Review outcomes ──────────────────────────────────────────────
-
   section("2 / 5  — Review outcomes");
   const outcomes = await reviewOutcomes(
     draft.outcomes.length > 0 ? draft.outcomes : ["approve", "reject"]
   );
   if (!outcomes) { p.cancel("Cancelled."); return null; }
 
-  // ── Step 4: Review inputs ────────────────────────────────────────────────
-
   section("3 / 5  — Review inputs");
   const inputs = await reviewInputs(draft.inputs);
   if (!inputs) { p.cancel("Cancelled."); return null; }
-
-  // ── Step 5: Review rules ─────────────────────────────────────────────────
 
   section("4 / 5  — Review decision rules");
   const rules = await reviewRules(draft.rules, outcomes);
   if (!rules) { p.cancel("Cancelled."); return null; }
 
-  // ── Step 6: Review edge cases ────────────────────────────────────────────
-
   section("5 / 5  — Review edge cases");
   const edgeCases = await reviewEdgeCases(draft.edgeCases);
   if (!edgeCases) { p.cancel("Cancelled."); return null; }
 
-  // ── Generate SOP ─────────────────────────────────────────────────────────
-
-  const spec: SopSpec = {
+  const spec: RecipeSpec = {
     topic:           topicResult.topic,
     decisionSummary: topicResult.decisionSummary,
     outcomes,
@@ -396,41 +377,38 @@ export async function runSopInterview(provider: LLMProvider): Promise<InterviewR
 
   console.log();
   const genSpinner = ora({ color: "cyan" }).start(
-    `${theme.bold("Generating SOP")} from your confirmed spec…`
+    `${theme.bold("Generating recipe")} from your confirmed spec…`
   );
 
-  let sopText: string;
+  let recipeText: string;
   try {
-    sopText = await generateSopFromSpec(spec, provider);
+    recipeText = await generateRecipeFromSpec(spec, provider);
   } catch (e: any) {
-    genSpinner.fail(theme.error(`SOP generation failed: ${e.message}`));
+    genSpinner.fail(theme.error(`Recipe generation failed: ${e.message}`));
     return null;
   }
-  genSpinner.succeed(theme.success("SOP generated"));
+  genSpinner.succeed(theme.success("Recipe generated"));
 
-  // Preview — first 30 lines
-  const lines = sopText.split("\n");
+  const lines = recipeText.split("\n");
   const preview = lines.slice(0, 30).join("\n");
   const truncated = lines.length > 30;
 
   console.log(`\n${theme.dim("─".repeat(60))}`);
   console.log(preview);
-  if (truncated) {
-    console.log(theme.dim(`\n… ${lines.length - 30} more lines`));
-  }
+  if (truncated) console.log(theme.dim(`\n… ${lines.length - 30} more lines`));
   console.log(theme.dim("─".repeat(60)));
 
   const proceed = await p.confirm({
-    message: "Use this SOP for extraction?",
+    message: "Use this recipe for extraction?",
     initialValue: true,
   });
   if (p.isCancel(proceed) || !proceed) {
-    p.note("SOP discarded. Run again to try different answers.", "Cancelled");
+    p.note("Recipe discarded. Run again to try different answers.", "Cancelled");
     return null;
   }
 
   return {
-    sopText,
+    recipeText,
     sourcePath: `<generated: ${topicResult.topic}>`,
   };
 }
