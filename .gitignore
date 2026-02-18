@@ -5,7 +5,11 @@ dist/
 coverage/
 *.log
 
-# Draft output
+# Rune tool artifacts
+.rune/
+!.rune/drafts/.gitkeep
+
+# Draft output (legacy paths — keep for backwards compatibility)
 draft/*
 !draft/.gitkeep
 draft-*/

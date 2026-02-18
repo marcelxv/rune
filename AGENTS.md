@@ -128,7 +128,10 @@ node packages/cli/dist/index.js eval <file.rune> --input <input.json>
 ### Generate synthetic test inputs
 ```bash
 node packages/cli/dist/index.js gsi <file.rune>
-# options: --out <file.json>   --no-boundary
+# Default: writes to <dir-of-policy>/tests/<basename>.test.json
+# options: --out <file.json>   write to a specific path
+#          --print             force stdout (for piping / CI)
+#          --no-boundary       skip boundary value cases
 #
 # Output: JSON array of test cases
 # Each case: { case, kind, description, expected, path, inputs }
@@ -141,13 +144,13 @@ node packages/cli/dist/index.js gsi <file.rune>
 node packages/cli/dist/index.js compile <recipe.txt> \
   --provider deepseek \
   --api-key $DEEPSEEK_API_KEY \
-  --draft-dir ./draft/my-policy
+  --draft-dir .rune/drafts/my-policy
 
 # Interactive wizard (no args):
 node packages/cli/dist/index.js compile
 
 # Resume and refine an existing draft:
-node packages/cli/dist/index.js compile --resume ./draft/my-policy
+node packages/cli/dist/index.js compile --resume .rune/drafts/my-policy
 ```
 
 **Draft package output** (`--draft-dir`):
@@ -195,8 +198,11 @@ Run `eval`. The output shows the terminal reached, the full path through states,
 ### Task: Generate and run tests
 
 ```bash
-# Generate test cases
-node packages/cli/dist/index.js gsi policy.rune --out policy.test.json
+# Generate test cases (writes to policies/tests/refund.test.json by default)
+node packages/cli/dist/index.js gsi policies/refund.rune
+
+# Force stdout for piping
+node packages/cli/dist/index.js gsi policies/refund.rune --print | jq length
 
 # Each case has an "expected" terminal — feed inputs to eval and assert
 # Test cases cover all reachable terminals + numeric boundary values
@@ -210,6 +216,8 @@ The wizard (`compile` with no args) guides through provider selection and refine
 ---
 
 ## Project Structure
+
+### Repository layout
 
 ```
 packages/
@@ -244,6 +252,26 @@ packages/
 
 spec/          Language specification documents
 test-suite/    Integration tests and fixtures
+```
+
+### Embedded-project convention
+
+When Rune policies live inside a larger project, use this layout:
+
+```
+<project-root>/
+  policies/             ← versioned .rune files (checked in)
+    refund.rune
+    tests/              ← gsi outputs (checked in alongside policies)
+      refund.test.json
+
+  recipes/              ← source documents compiled into policies (checked in)
+    refund.txt
+
+  .rune/                ← tool-generated artifacts (gitignored)
+    drafts/             ← compile draft packages
+      refund/
+        policy.rune  report.md  warnings.json  trace.json
 ```
 
 ---

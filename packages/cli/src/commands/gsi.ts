@@ -1,4 +1,5 @@
-import { readFileSync, writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
+import { dirname, basename, extname, join } from "node:path";
 import {
   parse,
   validateStructural,
@@ -316,9 +317,10 @@ export function registerGsi(program: Command): void {
   program
     .command("gsi <file>")
     .description("Generate synthetic test inputs from a .rune policy")
-    .option("--out <file>",    "Write JSON output to a file instead of stdout")
+    .option("--out <file>",    "Write JSON output to a specific file")
+    .option("--print",         "Print JSON to stdout (overrides default file output)")
     .option("--no-boundary",   "Skip boundary value cases for numeric inputs")
-    .action((file: string, opts: { out?: string; boundary: boolean }) => {
+    .action((file: string, opts: { out?: string; print?: boolean; boundary: boolean }) => {
       let source: string;
       try {
         source = readFileSync(file, "utf-8");
@@ -358,20 +360,33 @@ export function registerGsi(program: Command): void {
 
       const json = JSON.stringify(cases, null, 2);
 
-      if (opts.out) {
-        writeFileSync(opts.out, json, "utf-8");
+      // Determine output destination
+      const toStdout = opts.print || (!opts.out && !file);
+      const outPath = opts.out ?? (() => {
+        const dir = dirname(file);
+        const name = basename(file, extname(file));
+        return join(dir, "tests", `${name}.test.json`);
+      })();
+
+      if (toStdout && !opts.out) {
+        process.stdout.write(json + "\n");
+      } else {
+        const targetPath = opts.out ?? outPath;
+        mkdirSync(dirname(targetPath), { recursive: true });
+        writeFileSync(targetPath, json, "utf-8");
 
         const byKind = cases.reduce<Record<string, number>>((acc, c) => {
           acc[c.kind] = (acc[c.kind] ?? 0) + 1;
           return acc;
         }, {});
 
+        const kindSummary = Object.entries(byKind)
+          .map(([k, n]) => `${n} ${k}`)
+          .join(", ");
+
         const summary = [
-          `${theme.dim("Output".padEnd(14))} ${opts.out}`,
-          `${theme.dim("Total cases".padEnd(14))} ${cases.length}`,
-          ...Object.entries(byKind).map(
-            ([k, n]) => `${theme.dim((k + " cases").padEnd(14))} ${n}`
-          ),
+          `${theme.dim("Output".padEnd(14))} ${targetPath}`,
+          `${theme.dim("Total cases".padEnd(14))} ${cases.length}  ${theme.dim(`(${kindSummary})`)}`,
           ``,
           `${theme.dim("Terminals covered:")}`,
           ...policy.terminals.map((t) => {
@@ -381,8 +396,6 @@ export function registerGsi(program: Command): void {
         ].join("\n");
 
         printBoxed("GSI — Synthetic Inputs Generated", summary);
-      } else {
-        process.stdout.write(json + "\n");
       }
     });
 }

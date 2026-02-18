@@ -105,13 +105,101 @@ npm run rune -- compile recipe.txt --provider openai --api-key $OPENAI_API_KEY -
 npm run rune -- compile --text "approve if score < 50, else reject" --provider deepseek --api-key $DEEPSEEK_API_KEY
 ```
 
-Use `--draft-dir ./draft` to write a full analysis package:
+Use `--draft-dir .rune/drafts/my-policy` to write a full analysis package:
 - `policy.rune` — the extracted policy
 - `report.md` — human-readable extraction report
 - `warnings.json` — structured warnings
 - `trace.json` — document → rule mapping
 
-## Project Structure
+## Using Rune in Your Project
+
+Rune is designed to embed cleanly inside any existing repo. Add it as a dependency, drop your policies alongside your code, and use the CLI to compile, lint, and test them.
+
+### Install
+
+```bash
+npm install @rune/core @rune/cli
+```
+
+### Recommended layout
+
+```
+<your-project>/
+  policies/             ← versioned .rune files (check these in)
+    refund.rune
+    access-control.rune
+    tests/              ← gsi-generated test cases (check these in too)
+      refund.test.json
+      access-control.test.json
+
+  recipes/              ← source documents that policies are compiled from
+    refund.txt
+    access-control.md
+
+  .rune/                ← tool output — add to .gitignore
+    drafts/
+      refund/           ← full draft package from `rune compile`
+```
+
+Add `.rune/` to your `.gitignore`:
+
+```
+# .gitignore
+.rune/
+```
+
+### Typical workflow
+
+**1. Write or compile a policy**
+
+```bash
+# From a document (interactive wizard):
+rune compile recipes/refund.txt
+
+# The wizard defaults draft output to .rune/drafts/refund/
+# Move the finished policy to policies/ when satisfied:
+cp .rune/drafts/refund/policy.rune policies/refund.rune
+```
+
+**2. Lint**
+
+```bash
+rune lint policies/refund.rune
+```
+
+**3. Generate test cases**
+
+```bash
+rune gsi policies/refund.rune
+# → writes policies/tests/refund.test.json automatically
+```
+
+**4. Evaluate**
+
+```bash
+rune eval policies/refund.rune --input '{"amount": 450, "customer_tier": "gold", "has_receipt": true}'
+```
+
+### Runtime usage (`@rune/core`)
+
+```typescript
+import { parse, evaluate } from "@rune/core";
+import { readFileSync } from "node:fs";
+
+const policy = parse(readFileSync("policies/refund.rune", "utf-8"));
+const result = evaluate(policy, { amount: 450, customer_tier: "gold", has_receipt: true });
+// result.terminal → "approve" | "reject" | "escalate"
+```
+
+## Project Layout
+
+The `policies/`, `recipes/`, and `.rune/` directories follow established conventions:
+
+- `.rune/` mirrors `.git/`, `.next/`, `.turbo/` — tool artifacts live in a dot-dir, gitignored
+- `policies/tests/` mirrors Jest `__tests__/`, dbt `tests/` — test cases co-located with what they test
+- `recipes/` mirrors `prisma/`, `migrations/` — source inputs that produce compiled artifacts
+
+## Repository Structure
 
 ```
 packages/

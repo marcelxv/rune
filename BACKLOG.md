@@ -11,7 +11,8 @@
 - [x] **Eval Command**: Enhance output with boxed results and dynamic execution traces.
 - [x] **Lint Command**: Enhance output with boxed results and syntax highlighting.
 - [x] **Compile Command**: Full wizard, resolution loop, refiner, draft package output, `--resume` flag. (renamed from `extract`)
-- [x] **GSI Command**: `rune gsi <file>` — generate synthetic test inputs (path coverage + boundary cases).
+- [x] **GSI Command**: `rune gsi <file>` — generate synthetic test inputs (path coverage + boundary cases). Default output: `<dir>/tests/<basename>.test.json`; `--print` for stdout.
+- [x] **File Management Conventions**: `.rune/drafts/` for compile artifacts, `policies/` for checked-in `.rune` files, `recipes/` for input documents, `policies/tests/` for gsi outputs. Wizard defaults updated; `.gitignore` updated.
 - [ ] **Spec Commands**: Update `spec:lint`, `spec:check`, and `spec:compile` to use the new `printBoxed` and `formatExplanation` UI helpers for consistency.
 - [ ] **Help Command**: Polish `--help` output for all commands.
 - [ ] **Init Command**: Create a `rune init` command to scaffold a new policy file.

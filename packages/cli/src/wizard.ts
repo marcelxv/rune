@@ -192,7 +192,7 @@ export async function runExtractWizard(): Promise<WizardResult | null> {
         : sourcePath.startsWith("<generated")
           ? sourcePath.replace(/^<generated: /, "").replace(/>$/, "").replace(/\s+/g, "_")
           : "inline";
-    const defaultDir = join("./draft", defaultBase);
+    const defaultDir = join(".rune/drafts", defaultBase);
     const dir = await p.text({
       message: "Draft directory:",
       placeholder: defaultDir,
@@ -202,10 +202,14 @@ export async function runExtractWizard(): Promise<WizardResult | null> {
     if (p.isCancel(dir)) { p.cancel("Cancelled."); return null; }
     outputPath = (dir as string).trim();
   } else if (outputMode === "file") {
+    const defaultFile =
+      sourcePath && sourcePath !== "<inline text>" && !sourcePath.startsWith("<generated")
+        ? join("./policies", basename(sourcePath, extname(sourcePath)) + ".rune")
+        : "./policies/policy.rune";
     const outFile = await p.text({
       message: "Output file path:",
-      placeholder: "./policy.rune",
-      initialValue: "./policy.rune",
+      placeholder: defaultFile,
+      initialValue: defaultFile,
       validate: (v) => (!v?.trim() ? "Required" : undefined),
     });
     if (p.isCancel(outFile)) { p.cancel("Cancelled."); return null; }
