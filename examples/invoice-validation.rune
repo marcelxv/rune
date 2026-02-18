@@ -1,0 +1,31 @@
+version "0.1"
+
+input access_key_valid: boolean
+input issuer_match: boolean
+input within_time_window: boolean
+input authorization_present: boolean
+input recipient_match: boolean
+input document_type: enum("NF-e", "NFS-e")
+input recipient_name_matches: boolean
+input municipal_code_matches: boolean
+
+initial validation
+
+state validation {
+  when access_key_valid == false then reject
+  when issuer_match == false then reject
+  when within_time_window == false then reject
+  when authorization_present == false then reject
+  when document_type == "NF-e" && recipient_match == false then reject
+  when document_type == "NFS-e" && recipient_match == false then nfse_name_check
+  when municipal_code_matches == false then reject
+  else approve
+}
+
+state nfse_name_check {
+  when recipient_name_matches == true then approve
+  else reject
+}
+
+terminal approve
+terminal reject

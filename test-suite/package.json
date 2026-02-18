@@ -1,0 +1,21 @@
+{
+  "name": "@rune/test-suite",
+  "version": "0.1.0",
+  "private": true,
+  "description": "RUNE test suite",
+  "scripts": {
+    "build": "tsc",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:coverage": "vitest run --coverage"
+  },
+  "dependencies": {
+    "@rune/core": "0.1.0",
+    "@rune/ingestion": "0.1.0"
+  },
+  "devDependencies": {
+    "typescript": "^5.4.0",
+    "vitest": "^2.0.0",
+    "@vitest/coverage-v8": "^2.0.0"
+  }
+}

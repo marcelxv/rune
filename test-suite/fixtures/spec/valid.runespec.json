@@ -1,0 +1,37 @@
+{
+  "name": "risk-assessment",
+  "version": "0.1",
+  "description": "Risk assessment policy",
+  "inputs": [
+    { "name": "risk_score", "type": "number", "description": "Risk score 0-100" },
+    { "name": "has_documentation", "type": "boolean", "description": "Whether documentation exists" },
+    { "name": "category", "type": "enum", "enumValues": ["A", "B", "C"], "description": "Risk category" }
+  ],
+  "initial": "review",
+  "states": [
+    {
+      "name": "review",
+      "rules": [
+        { "condition": "risk_score > 80 && has_documentation == false", "target": "reject" },
+        { "condition": "risk_score <= 30", "target": "approve" },
+        { "condition": "category == \"A\"", "target": "escalate" }
+      ],
+      "elseTarget": "manual_review"
+    },
+    {
+      "name": "escalate",
+      "rules": [
+        { "condition": "risk_score > 90", "target": "reject" }
+      ],
+      "elseTarget": "approve"
+    },
+    {
+      "name": "manual_review",
+      "rules": [
+        { "condition": "has_documentation == true", "target": "approve" }
+      ],
+      "elseTarget": "reject"
+    }
+  ],
+  "terminals": ["approve", "reject"]
+}

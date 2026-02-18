@@ -1,0 +1,225 @@
+import { mkdirSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { parse } from "@rune/core";
+import type {
+  IngestionResult,
+  DraftAnalysis,
+  DraftSummary,
+  IngestionWarning,
+} from "./types.js";
+
+// ── Summary extraction ───────────────────────────────────────
+
+function extractSummary(policy: string): DraftSummary {
+  try {
+    const ast = parse(policy);
+    return {
+      inputs: ast.inputs.map((i) =>
+        i.type === "enum"
+          ? `${i.name}: enum(${i.enumValues?.map((v) => `"${v}"`).join(", ")})`
+          : `${i.name}: ${i.type}`
+      ),
+      states: ast.states.map((s) => s.name),
+      terminals: ast.terminals,
+      ruleCount: ast.states.reduce((n, s) => n + s.rules.length, 0),
+    };
+  } catch {
+    return { inputs: [], states: [], terminals: [], ruleCount: 0 };
+  }
+}
+
+// ── Merge RUNE_W* structural warnings into IngestionWarning[] ─
+
+const RUNE_W_TO_ING: Record<string, { code: string; severity: IngestionWarning["severity"] }> = {
+  RUNE_W001: { code: "ING001_UNUSED_ENUM_VALUE",    severity: "warning" },
+  RUNE_W002: { code: "ING002_STATE_IS_PASS_THROUGH", severity: "warning" },
+  RUNE_W003: { code: "ING003_INFERRED_PRECEDENCE",   severity: "warning" },
+};
+
+function mapStructuralWarnings(rawWarnings: string[]): IngestionWarning[] {
+  return rawWarnings.map((w) => {
+    const match = w.match(/^\[(\w+)\]/);
+    const runeCode = match?.[1];
+    const mapped = runeCode ? RUNE_W_TO_ING[runeCode] : undefined;
+    return {
+      code:     mapped?.code     ?? runeCode ?? "RUNE_WARN",
+      severity: mapped?.severity ?? "warning",
+      message:  w,
+    };
+  });
+}
+
+// ── report.md ────────────────────────────────────────────────
+
+function renderReport(
+  source: string,
+  provider: string,
+  durationMs: number,
+  result: IngestionResult,
+  summary: DraftSummary,
+  analysis: DraftAnalysis,
+  allWarnings: IngestionWarning[]
+): string {
+  const ts = new Date().toISOString();
+  const status = result.valid ? "✅ Valid" : "❌ Invalid";
+  const retries = result.retries > 0 ? ` (${result.retries} retries)` : "";
+
+  const blockers = allWarnings.filter((w) => w.severity === "blocker");
+  const warnings = allWarnings.filter((w) => w.severity === "warning");
+  const infos    = allWarnings.filter((w) => w.severity === "info");
+
+  const lines: string[] = [
+    `# RUNE Ingestion Draft Report`,
+    ``,
+    `| | |`,
+    `|---|---|`,
+    `| **Source** | ${source} |`,
+    `| **Provider** | ${provider} |`,
+    `| **Generated** | ${ts} |`,
+    `| **Duration** | ${(durationMs / 1000).toFixed(1)}s${retries} |`,
+    `| **Status** | ${status} |`,
+    ``,
+    `---`,
+    ``,
+    `## Summary`,
+    ``,
+    `| | |`,
+    `|---|---|`,
+    `| Inputs | ${summary.inputs.length} |`,
+    `| States | ${summary.states.length} |`,
+    `| Terminals | ${summary.terminals.length} |`,
+    `| Rules | ${summary.ruleCount} |`,
+    ``,
+  ];
+
+  if (summary.inputs.length > 0) {
+    lines.push(`**Inputs:** ${summary.inputs.map((i) => `\`${i}\``).join(", ")}  `);
+    lines.push(`**States:** ${summary.states.map((s) => `\`${s}\``).join(", ")}  `);
+    lines.push(`**Terminals:** ${summary.terminals.map((t) => `\`${t}\``).join(", ")}  `);
+    lines.push(``);
+  }
+
+  lines.push(`---`, ``, `## Warnings (${allWarnings.length})`, ``);
+
+  if (blockers.length > 0) {
+    lines.push(`### 🚫 Blockers`, ``);
+    for (const w of blockers) {
+      lines.push(`- **[${w.code}]** ${w.message}${w.excerpt ? `\n  > *"${w.excerpt}"*` : ""}`);
+    }
+    lines.push(``);
+  }
+
+  if (warnings.length > 0) {
+    lines.push(`### ⚠ Warnings`, ``);
+    for (const w of warnings) {
+      lines.push(`- **[${w.code}]** ${w.message}${w.excerpt ? `\n  > *"${w.excerpt}"*` : ""}`);
+    }
+    lines.push(``);
+  }
+
+  if (infos.length > 0) {
+    lines.push(`### ℹ Info`, ``);
+    for (const w of infos) {
+      lines.push(`- **[${w.code}]** ${w.message}${w.excerpt ? `\n  > *"${w.excerpt}"*` : ""}`);
+    }
+    lines.push(``);
+  }
+
+  if (allWarnings.length === 0) {
+    lines.push(`_No warnings._`, ``);
+  }
+
+  if (analysis.assumptions.length > 0) {
+    lines.push(`---`, ``, `## Assumptions`, ``);
+    for (const a of analysis.assumptions) {
+      lines.push(`- ${a}`);
+    }
+    lines.push(``);
+  }
+
+  if (analysis.trace.length > 0) {
+    lines.push(`---`, ``, `## Trace`, ``);
+    lines.push(`| Document Excerpt | Generated Rule |`);
+    lines.push(`|---|---|`);
+    for (const t of analysis.trace) {
+      const excerpt = t.excerpt.replace(/\|/g, "\\|");
+      const rule    = t.rule.replace(/\|/g, "\\|");
+      lines.push(`| ${excerpt} | \`${rule}\` |`);
+    }
+    lines.push(``);
+  }
+
+  lines.push(
+    `---`,
+    ``,
+    `## Next Steps`,
+    ``,
+    `\`\`\`bash`,
+    `rune lint policy.rune`,
+    `\`\`\``,
+    ``,
+    `Review all warnings above before promoting to production.`,
+    ``,
+    `> Generated by \`rune ingest\` — this is a draft, not a final policy.`
+  );
+
+  return lines.join("\n");
+}
+
+// ── Public API ───────────────────────────────────────────────
+
+export interface DraftWriteOptions {
+  draftDir: string;
+  source: string;
+  sourceText?: string;   // original document — stored as source.txt for --resume
+  provider: string;
+  durationMs: number;
+  result: IngestionResult;
+  analysis: DraftAnalysis;
+}
+
+export function writeDraft(opts: DraftWriteOptions): void {
+  mkdirSync(opts.draftDir, { recursive: true });
+
+  const summary = extractSummary(opts.result.policy);
+
+  // Merge structural warnings (RUNE_W*) + analysis warnings (ING*)
+  const structuralWarnings = mapStructuralWarnings(opts.result.warnings);
+  const allWarnings = [...structuralWarnings, ...opts.analysis.warnings];
+
+  // policy.rune
+  writeFileSync(join(opts.draftDir, "policy.rune"), opts.result.policy, "utf-8");
+
+  // source.txt — original document, needed for --resume refinement
+  if (opts.sourceText) {
+    writeFileSync(join(opts.draftDir, "source.txt"), opts.sourceText, "utf-8");
+  }
+
+  // report.md
+  const report = renderReport(
+    opts.source, opts.provider, opts.durationMs,
+    opts.result, summary, opts.analysis, allWarnings
+  );
+  writeFileSync(join(opts.draftDir, "report.md"), report, "utf-8");
+
+  // warnings.json
+  const warningsJson = JSON.stringify(
+    {
+      source: opts.source,
+      timestamp: new Date().toISOString(),
+      valid: opts.result.valid,
+      warnings: allWarnings,
+    },
+    null,
+    2
+  );
+  writeFileSync(join(opts.draftDir, "warnings.json"), warningsJson, "utf-8");
+
+  // trace.json
+  const traceJson = JSON.stringify(
+    { source: opts.source, entries: opts.analysis.trace },
+    null,
+    2
+  );
+  writeFileSync(join(opts.draftDir, "trace.json"), traceJson, "utf-8");
+}

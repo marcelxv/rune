@@ -1,0 +1,14 @@
+version "0.1"
+
+input score: number
+input name: string
+
+initial check
+
+state check {
+  when score == "high" then pass
+  else fail
+}
+
+terminal pass
+terminal fail

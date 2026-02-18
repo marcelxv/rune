@@ -1,0 +1,44 @@
+version "0.1"
+
+input days_since_delivery: number
+input evidence_strength: enum("insufficient", "complete", "clear")
+input seller_risk: enum("high", "normal")
+input claim_type: enum("not_received", "damaged", "wrong_item")
+input item_value: number
+input delivery_confirmed: boolean
+
+initial check_time_limit
+
+state check_time_limit {
+  when days_since_delivery > 14 then not_eligible
+  else check_risk
+}
+
+state check_risk {
+  when seller_risk == "high" then investigation
+  else evaluate_evidence
+}
+
+state evaluate_evidence {
+  when evidence_strength == "insufficient" then request_docs
+  when evidence_strength == "clear" then resolution
+  else handle_claim_type
+}
+
+state handle_claim_type {
+  when claim_type == "not_received" && delivery_confirmed == true then investigation
+  when claim_type == "damaged" && item_value >= 300 then investigation
+  when claim_type == "damaged" && item_value < 300 then refund
+  when claim_type == "wrong_item" then manual_review
+  else manual_review
+}
+
+state resolution {
+  else manual_review
+}
+
+terminal not_eligible
+terminal request_docs
+terminal investigation
+terminal refund
+terminal manual_review

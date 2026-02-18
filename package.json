@@ -1,0 +1,28 @@
+{
+  "name": "rune",
+  "version": "0.1.0",
+  "private": true,
+  "description": "📜 RUNE — Deterministic rule engine for agent systems",
+  "workspaces": [
+    "packages/core",
+    "packages/ingestion",
+    "packages/cli",
+    "test-suite"
+  ],
+  "scripts": {
+    "build": "npm run build --workspaces",
+    "test": "npm test --workspace=test-suite",
+    "lint": "tsc --noEmit --project packages/core/tsconfig.json && tsc --noEmit --project packages/cli/tsconfig.json",
+    "rune": "node packages/cli/dist/index.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "author": "Marcel Scognamiglio (https://marcelscog.vercel.app)",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/marcel-scognamiglio/rune"
+  },
+  "homepage": "https://github.com/marcel-scognamiglio/rune#readme"
+}

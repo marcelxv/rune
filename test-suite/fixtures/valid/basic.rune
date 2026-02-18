@@ -1,0 +1,27 @@
+version "0.1"
+
+input risk_score: number
+input has_documentation: boolean
+input category: enum("A", "B", "C")
+
+initial review
+
+state review {
+  when risk_score > 80 && has_documentation == false then reject
+  when risk_score <= 30 then approve
+  when category == "A" then escalate
+  else manual_review
+}
+
+state escalate {
+  when risk_score > 90 then reject
+  else approve
+}
+
+state manual_review {
+  when has_documentation == true then approve
+  else reject
+}
+
+terminal approve
+terminal reject

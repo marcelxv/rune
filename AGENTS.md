@@ -1,0 +1,289 @@
+# Rune — Agent Reference
+
+This file is the authoritative reference for AI agents working in this repository.
+It covers the Rune DSL syntax, CLI commands, common workflows, and hard rules to follow.
+
+---
+
+## What Rune Is
+
+Rune is a deterministic rule engine for AI agent systems. It encodes decision logic as
+finite state machines — given typed inputs, a Rune policy **always** produces the same
+terminal output. No ambiguity, no side effects, no infinite loops.
+
+**Core idea:** LLMs reason probabilistically. Business decisions (approve/reject/escalate)
+must be deterministic and auditable. Rune is the layer that enforces this.
+
+---
+
+## `.rune` File — Complete Syntax
+
+```
+version "0.1"
+
+[optional: name "my-policy"]
+
+input <name>: <type>
+  types: number | boolean | string | enum("val1", "val2", ...)
+
+initial <state_name>
+
+state <name> {
+  when <condition> then <target>
+  when <condition> then <target>
+  else <target>
+}
+
+terminal <name>
+```
+
+### Condition operators
+
+```
+==   !=   >   >=   <   <=    (comparison)
+&&   ||                      (logical — && binds tighter than ||)
+( )                          (grouping)
+```
+
+### Full example
+
+```
+version "0.1"
+
+input amount: number
+input customer_tier: enum("standard", "gold", "vip")
+input has_valid_receipt: boolean
+
+initial triage
+
+state triage {
+  when has_valid_receipt == false then reject
+  when amount > 500 && customer_tier == "standard" then escalate
+  when amount > 1000 then escalate
+  else approve
+}
+
+state escalate {
+  when customer_tier == "vip" then approve
+  else manual_review
+}
+
+terminal approve
+terminal reject
+terminal escalate
+terminal manual_review
+```
+
+---
+
+## Hard Rules — Never Violate These
+
+1. **`then <name>` not `then terminal <name>`** — the word `terminal` is only used in
+   declarations at the bottom, never inside a rule.
+   - BAD:  `when x == true then terminal approve`
+   - GOOD: `when x == true then approve`
+
+2. **Use `==` not `=`** — single `=` is not valid in conditions.
+
+3. **Every state needs an `else`** — or every possible input combination must be covered
+   by explicit `when` rules. Uncovered paths are a structural error.
+
+4. **No pass-through states** — don't create a state whose only rule is `else <terminal>`.
+   Just point the previous target directly at the terminal.
+   - BAD:  `state done { else approved }  terminal approved`
+   - GOOD: replace `then done` with `then approved` everywhere, delete the state.
+
+5. **No comments, no markdown, no extra syntax** in `.rune` files — plain text only.
+
+6. **Targets are identifiers** — no quotes, no parentheses around target names.
+
+7. **Enum values are quoted strings** — `enum("a", "b")` in declaration,
+   `x == "a"` in conditions.
+
+8. **Every declared input must appear in at least one condition** — unused inputs are
+   a warning; the policy should be complete.
+
+---
+
+## CLI Commands
+
+### Build (development)
+```bash
+npm run build          # build all packages
+npm run build -w @rune/cli    # build only CLI
+```
+
+### Lint a policy
+```bash
+node packages/cli/dist/index.js lint <file.rune>
+# options: --plain-en (English explanation)  --mermaid (Mermaid diagram)
+```
+
+### Evaluate a policy
+```bash
+node packages/cli/dist/index.js eval <file.rune> --input <input.json>
+# input.json: { "amount": 450, "customer_tier": "gold", "has_valid_receipt": true }
+```
+
+### Generate synthetic test inputs
+```bash
+node packages/cli/dist/index.js gsi <file.rune>
+# options: --out <file.json>   --no-boundary
+#
+# Output: JSON array of test cases
+# Each case: { case, kind, description, expected, path, inputs }
+# "path" cases: one per reachable terminal (FSM path coverage)
+# "boundary" cases: T-1, T, T+1 for every numeric threshold in the policy
+```
+
+### Extract a policy from a document (LLM-powered)
+```bash
+node packages/cli/dist/index.js extract <sop.txt> \
+  --provider deepseek \
+  --api-key $DEEPSEEK_API_KEY \
+  --draft-dir ./draft/my-policy
+
+# Interactive wizard (no args):
+node packages/cli/dist/index.js extract
+
+# Resume and refine an existing draft:
+node packages/cli/dist/index.js extract --resume ./draft/my-policy
+```
+
+**Draft package output** (`--draft-dir`):
+- `policy.rune` — extracted policy
+- `report.md` — human-readable extraction report
+- `warnings.json` — structured warnings with codes
+- `trace.json` — source document → rule mapping
+- `source.txt` — original document text
+
+---
+
+## Common Agent Tasks
+
+### Task: Write a new policy from a description
+
+1. Identify all **inputs** — only information that directly drives a decision.
+   Checks and lookups become `boolean` inputs (caller computes, policy consumes).
+2. Identify all **terminals** — the exhaustive set of possible outcomes.
+3. Model the FSM — start with an `initial` state, add states for each decision branch.
+4. Verify with `lint`.
+
+### Task: Fix a lint error
+
+Run `lint`, read the error code and message, apply the fix directly to the `.rune` file.
+Common errors:
+- `RUNE001` — parse error (syntax problem, check operators and brackets)
+- `RUNE002` — undefined state reference (target name doesn't match any state or terminal)
+- `RUNE003` — unreachable state (no rule points to this state)
+- `RUNE004` — missing else (state has when-rules but no else and not all paths covered)
+- `RUNE005` — undeclared input used in condition
+- `RUNE101` — type mismatch (comparing number to string, etc.)
+
+### Task: Evaluate and verify
+
+Create an `input.json`:
+```json
+{
+  "amount": 450,
+  "customer_tier": "gold",
+  "has_valid_receipt": true
+}
+```
+Run `eval`. The output shows the terminal reached, the full path through states, and step count.
+
+### Task: Generate and run tests
+
+```bash
+# Generate test cases
+node packages/cli/dist/index.js gsi policy.rune --out policy.test.json
+
+# Each case has an "expected" terminal — feed inputs to eval and assert
+# Test cases cover all reachable terminals + numeric boundary values
+```
+
+### Task: Extract a policy from a document
+
+Use `extract` with `--draft-dir`. After extraction, read `warnings.json` for issues.
+The wizard (`extract` with no args) guides through provider selection and refinement.
+
+---
+
+## Project Structure
+
+```
+packages/
+  core/        @rune/core — parser, validator, type checker, evaluator
+    src/
+      parser/      lexer.ts, parser.ts
+      validator/   structural.ts, type-checker.ts
+      evaluator/   evaluator.ts
+      types.ts     All AST and runtime types
+      index.ts     Public API
+
+  cli/         @rune/cli — all commands
+    src/
+      commands/
+        lint.ts
+        eval.ts
+        gsi.ts       Generate synthetic inputs
+        extract.ts   LLM extraction wizard
+      wizard.ts      Interactive extract wizard
+      sop-interview.ts  Policy interview (AI-assisted)
+      resolution.ts  Warning resolution UI
+      ui.ts          Theme, printBoxed, etc.
+
+  ingestion/   @rune/ingestion — LLM extraction pipeline
+    src/
+      ingestion.ts   Main extract pipeline
+      pre-parser.ts  Deterministic relevance filter + critique
+      analyzer.ts    Draft analyzer
+      refiner.ts     Policy refiner
+      sop-generator.ts  SOP/policy draft generation
+      provider.ts    LLM provider adapters (DeepSeek, OpenAI)
+
+spec/          Language specification documents
+test-suite/    Integration tests and fixtures
+```
+
+---
+
+## TypeScript API (`@rune/core`)
+
+```typescript
+import { parse, validateStructural, typeCheck, evaluate, formatError } from "@rune/core";
+import type { PolicyNode, EvalInput, EvalResult } from "@rune/core";
+
+const ast: PolicyNode = parse(source);
+
+const errors = [...validateStructural(ast), ...typeCheck(ast)];
+// errors[n].severity: "error" | "warning"
+// errors[n].code, .message, .line, .column
+
+const result: EvalResult = evaluate(ast, { amount: 450, customer_tier: "gold" });
+// result.terminal: string
+// result.path: string[]
+// result.steps: number
+```
+
+---
+
+## What Rune Is NOT
+
+- Not a general-purpose scripting language — no variables, no loops, no functions
+- Not a rule engine with priorities or salience — rules fire in declaration order, first match wins
+- Not a workflow engine — no async, no callbacks, no side effects
+- Not a validator for external data — it consumes pre-computed boolean results, not raw data
+
+---
+
+## Modeling Cheatsheet
+
+| Document says | Model as |
+|---------------|----------|
+| "verify the ID matches" | `input id_matches: boolean` |
+| "check if flagged" | `input is_flagged: boolean` |
+| "amount over $500" | `input amount: number` + `when amount > 500` |
+| "document type is invoice or receipt" | `input doc_type: enum("invoice", "receipt", "other")` |
+| "log the result to audit trail" | ← NOT an input. Side effect, caller's responsibility. |
+| "send notification if rejected" | ← NOT an input. Post-decision action, not a decision driver. |

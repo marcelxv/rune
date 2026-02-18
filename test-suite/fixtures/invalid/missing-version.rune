@@ -1,0 +1,11 @@
+input score: number
+
+initial check
+
+state check {
+  when score > 50 then pass
+  else fail
+}
+
+terminal pass
+terminal fail

@@ -1,0 +1,13 @@
+version "0.1"
+
+input category: enum("A", "B", "C")
+
+initial check
+
+state check {
+  when category == "D" then pass
+  else fail
+}
+
+terminal pass
+terminal fail

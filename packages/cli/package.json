@@ -1,0 +1,37 @@
+{
+  "name": "@rune/cli",
+  "version": "0.1.0",
+  "type": "module",
+  "description": "📜 RUNE CLI tool",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "bin": {
+    "rune": "dist/index.js"
+  },
+  "scripts": {
+    "build": "tsc",
+    "clean": "rm -rf dist"
+  },
+  "dependencies": {
+    "@clack/prompts": "^1.0.1",
+    "@rune/core": "0.1.0",
+    "@rune/ingestion": "0.1.0",
+    "@types/figlet": "^1.7.0",
+    "boxen": "^8.0.1",
+    "chalk": "^5.6.2",
+    "commander": "^12.0.0",
+    "figlet": "^1.10.0",
+    "ora": "^9.3.0"
+  },
+  "devDependencies": {
+    "@types/node": "^25.2.3",
+    "typescript": "^5.4.0"
+  },
+  "author": "Marcel Scognamiglio (https://marcelscog.vercel.app)",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/marcel-scognamiglio/rune",
+    "directory": "packages/cli"
+  }
+}

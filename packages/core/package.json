@@ -1,0 +1,24 @@
+{
+  "name": "@rune/core",
+  "version": "0.1.0",
+  "description": "📜 RUNE core: parser, validator, evaluator, SOP compiler",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "scripts": {
+    "build": "tsc",
+    "clean": "rm -rf dist"
+  },
+  "dependencies": {
+    "zod": "^3.23.0"
+  },
+  "devDependencies": {
+    "typescript": "^5.4.0"
+  },
+  "author": "Marcel Scognamiglio (https://marcelscog.vercel.app)",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/marcel-scognamiglio/rune",
+    "directory": "packages/core"
+  }
+}

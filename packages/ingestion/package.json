@@ -1,0 +1,24 @@
+{
+  "name": "@rune/ingestion",
+  "version": "0.1.0",
+  "description": "📜 RUNE ingestion module — extract rules from documents using LLMs",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "scripts": {
+    "build": "tsc",
+    "clean": "rm -rf dist"
+  },
+  "dependencies": {
+    "@rune/core": "0.1.0"
+  },
+  "devDependencies": {
+    "typescript": "^5.4.0"
+  },
+  "author": "Marcel Scognamiglio (https://marcelscog.vercel.app)",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/marcel-scognamiglio/rune",
+    "directory": "packages/ingestion"
+  }
+}

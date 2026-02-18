@@ -1,0 +1,22 @@
+node_modules/
+dist/
+*.tsbuildinfo
+.DS_Store
+coverage/
+*.log
+
+# Draft output
+draft/*
+!draft/.gitkeep
+draft-*/
+
+# Secrets
+.env
+.env.*
+
+# Dev scratch files
+input.json
+*.pdf
+sop.txt
+sop-rg.txt
+tb.txt

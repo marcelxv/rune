@@ -1,0 +1,38 @@
+version "0.1"
+
+input amount: number
+input role: enum("analyst", "manager", "director")
+input flagged: boolean
+
+initial triage
+
+state triage {
+  when flagged == true then security_review
+  when amount > 100000 then director_review
+  when amount > 10000 then manager_review
+  else auto_approve
+}
+
+state security_review {
+  when role == "director" then director_review
+  else manual_approve
+}
+
+state director_review {
+  when amount <= 500000 then approve
+  else deny
+}
+
+state manager_review {
+  when amount <= 50000 then approve
+  else manual_approve
+}
+
+state auto_approve {
+  when amount > 0 then approve
+  else deny
+}
+
+terminal approve
+terminal manual_approve
+terminal deny

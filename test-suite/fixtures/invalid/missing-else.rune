@@ -1,0 +1,12 @@
+version "0.1"
+
+input score: number
+
+initial check
+
+state check {
+  when score > 50 then pass
+}
+
+terminal pass
+terminal fail

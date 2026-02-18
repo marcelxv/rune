@@ -1,0 +1,20 @@
+version "0.1"
+
+input name: string
+input active: boolean
+
+initial check
+
+state check {
+  when name == "admin" && active == true then allow
+  when name != "guest" then review
+  else deny
+}
+
+state review {
+  when active == true then allow
+  else deny
+}
+
+terminal allow
+terminal deny
