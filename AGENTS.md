@@ -14,6 +14,76 @@ terminal output. No ambiguity, no side effects, no infinite loops.
 **Core idea:** LLMs reason probabilistically. Business decisions (approve/reject/escalate)
 must be deterministic and auditable. Rune is the layer that enforces this.
 
+**Dependency rule:** `@rune/core` has no LLM dependency, no I/O, no side effects. It takes
+typed inputs and returns a terminal. `rune compile` uses an LLM to *produce* a policy, but
+once compiled the policy is fully independent — portable, testable, and evaluatable anywhere
+without network access or API keys. Embed it in a hot path, a serverless function, an edge
+runtime, or a Wasm module. The LLM cost and variance is paid once at authoring time, not at
+inference time.
+
+---
+
+## Rune in an Agent System
+
+Most agent frameworks position LLMs as the decision-makers for complex business logic.
+Rune's architecture is different: **use the LLM once to compile the policy, then run it
+deterministically forever.**
+
+```
+Common pattern:   Input → LLM (re-reasons every time) → Action
+
+Rune pattern:     Document → LLM (rune compile, once) → .rune policy
+                  Input    → Rune evaluator (deterministic) → Terminal → Action
+```
+
+This matters because:
+- LLMs are probabilistic — the same inputs can produce different decisions across runs
+- Rune terminals are always the same for the same inputs — auditable and testable
+- Policy files are version-controlled and reviewable by non-engineers
+
+### Three integration points
+
+An agent loop looks like: `Input → [guardrails] → Agent → [tool calls] → Output`
+
+Rune fits in three places:
+
+**1. As a guardrail** — evaluated before or concurrently with the agent, blocking an action
+if the policy denies it. Stronger than regex or blocklists: a `.rune` policy expresses full
+FSM decision logic, covering every input combination with typed constraints.
+
+```typescript
+const result = evaluate(policy, { amount, customer_tier, has_receipt });
+if (result.terminal === "reject") throw new PolicyDeniedError(result);
+// agent only proceeds if policy allows
+```
+
+**2. As a tool in the manager pattern** — instead of delegating to a "Refund agent" LLM,
+the manager calls `evaluate_policy`. Context-gathering is probabilistic; the decision is not.
+
+```
+Manager agent
+  → gathers context conversationally (LLM)
+  → calls evaluate_policy("policies/refund.rune", { amount, tier, receipt })
+  → gets "approve" / "reject" / "escalate"   ← deterministic, same every time
+  → acts or escalates accordingly
+```
+
+**3. As the output of the ingestion step** — `rune compile` turns unstructured documents
+(SOPs, policy manuals, contracts) into `.rune` policies. The LLM does interpretation once at
+authoring time; the evaluator runs at inference time with no LLM cost or variance.
+
+### Testing agent decisions
+
+Agent decision-making backed by an LLM is non-deterministic — exhaustive test coverage is
+impossible. Rune policies are fully testable: `gsi` generates path coverage cases and
+numeric boundary cases automatically, and they can be committed and run in CI.
+
+```bash
+rune gsi policies/refund.rune
+# → policies/tests/refund.test.json
+# Same inputs must always produce the same terminal — assert in CI on every policy change.
+```
+
 ---
 
 ## `.rune` File — Complete Syntax

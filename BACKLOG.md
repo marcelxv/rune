@@ -228,13 +228,15 @@ surface before acting.
     "refund_approval": {
       "file": "./policies/refund.rune",
       "description": "Governs whether a refund can be issued automatically",
+      "risk": "high",
       "inputs": {
         "amount":         { "from": "context.order.total" },
         "customer_tier":  { "from": "context.customer.tier" },
         "days_since_purchase": { "from": "computed.daysSince(context.order.date)" }
       },
       "allow_terminals": ["approve", "escalate"],
-      "deny_terminals":  ["reject"]
+      "deny_terminals":  ["reject"],
+      "on_deny": "escalate_to_human"
     }
   },
   "default_deny": true
@@ -246,6 +248,12 @@ surface before acting.
 - Before taking an action, agent evaluates the relevant policy with current context
 - `allow_terminals` / `deny_terminals` tell the agent how to interpret the result
 - `default_deny: true` means if evaluation fails or policy is missing → block the action
+- `risk: "low" | "medium" | "high"` — rate each policy by the reversibility and blast radius
+  of its governed action; agent frameworks can use this to trigger human-in-the-loop for
+  high-risk evaluations before proceeding (mirrors the tool risk rating pattern in agent
+  safety literature: read-only vs. write access, reversibility, financial impact)
+- `on_deny` — optional action to take when the policy denies: `"escalate_to_human"`,
+  `"abort"`, or a custom handler name
 
 **Cursor / Claude Code workflow:**
 ```
@@ -277,5 +285,13 @@ Agent wants to issue refund for $450
 - [ ] **Wasm Support**: Compile Rune runtime to WebAssembly for browser usage.
 - [ ] **Playground**: Web-based playground to try Rune without installation.
 - [ ] **GSI v2**: Multi-path coverage (N cases per terminal via constraint variation), LLM-generated semantically realistic values (e.g. real names, amounts, doc types instead of `test_value`).
+- [ ] **Guardrail SDK helper**: A `@rune/guardrail` package (or export from `@rune/core`) that
+  wraps `evaluate` in the concurrent-execution pattern used by agent guardrail systems —
+  run alongside the agent, raise a typed exception on deny, attach structured audit metadata
+  to the error. Target: drop-in compatibility with OpenAI Agents SDK `input_guardrail` /
+  `output_guardrail` hooks and LangChain callbacks.
+- [ ] **`rune explain` command**: Generate a plain-English description of what a policy does
+  and what inputs lead to each terminal. Useful for compliance reviews and for injecting policy
+  context into agent system prompts so the LLM understands the constraints it operates under.
 - [ ] **Policy diffing**: `rune diff old.rune new.rune` — show which terminal outputs change for which input combinations.
 - [ ] **Audit log format**: Standard JSON schema for policy evaluation results, enabling structured audit trails in calling systems.
