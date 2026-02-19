@@ -1,0 +1,24 @@
+version "0.1"
+
+input has_receipt: boolean
+input days_since_purchase: number
+input amount: number
+input customer_tier: enum("standard", "vip")
+input is_flagged: boolean
+
+initial triage
+
+state triage {
+  when has_receipt == false then reject
+  when customer_tier == "standard" && days_since_purchase > 30 then reject
+  when customer_tier == "vip" && days_since_purchase > 90 then reject
+  when is_flagged == true then escalate
+  when customer_tier == "vip" && amount > 1000 then escalate
+  when customer_tier == "vip" && amount <= 1000 then approve
+  when amount > 500 then escalate
+  else approve
+}
+
+terminal approve
+terminal reject
+terminal escalate

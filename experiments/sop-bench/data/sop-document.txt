@@ -1,0 +1,29 @@
+Refund Approval SOP
+
+Purpose:
+Determine whether a refund request should be approved, rejected, or escalated.
+
+Rule 1: Receipt requirement
+- If the customer has no receipt, reject the refund request.
+
+Rule 2: Time window by customer tier
+- For standard customers, requests submitted more than 30 days after purchase must be rejected.
+- For VIP customers, requests submitted more than 90 days after purchase must be rejected.
+
+Rule 3: Amount thresholds (default behavior)
+- Amounts up to and including $50: approve.
+- Amounts over $50 and up to $500: approve.
+- Amounts over $500: escalate.
+
+Rule 4: VIP amount override
+- For VIP customers, amounts up to and including $1000: approve.
+- For VIP customers, amounts over $1000: escalate.
+
+Rule 5: Flagged item handling
+- If an item is flagged, escalate the request.
+- This escalation override applies to amount and customer-tier amount logic.
+
+Rule 6: Allowed outcomes
+- approve
+- reject
+- escalate

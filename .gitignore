@@ -24,3 +24,7 @@ input.json
 sop.txt
 sop-rg.txt
 tb.txt
+
+# Experiment runtime outputs
+experiments/sop-bench/results/*
+!experiments/sop-bench/results/.gitkeep

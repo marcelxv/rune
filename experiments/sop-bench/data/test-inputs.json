@@ -1,0 +1,358 @@
+{
+  "cases": [
+    {
+      "id": 1,
+      "category": "clear_approval",
+      "description": "Standard customer, low amount, valid receipt, well within 30-day window.",
+      "input": { "hasReceipt": true, "daysSincePurchase": 5, "amount": 20, "customerTier": "standard", "isFlagged": false },
+      "groundTruth": "approve"
+    },
+    {
+      "id": 2,
+      "category": "clear_approval",
+      "description": "Standard customer, amount below 50, valid receipt, within window.",
+      "input": { "hasReceipt": true, "daysSincePurchase": 15, "amount": 49, "customerTier": "standard", "isFlagged": false },
+      "groundTruth": "approve"
+    },
+    {
+      "id": 3,
+      "category": "clear_approval",
+      "description": "Standard customer, mid amount, exactly at 30-day limit.",
+      "input": { "hasReceipt": true, "daysSincePurchase": 30, "amount": 300, "customerTier": "standard", "isFlagged": false },
+      "groundTruth": "approve"
+    },
+    {
+      "id": 4,
+      "category": "clear_approval",
+      "description": "Standard customer, amount exactly 500, valid receipt, within window.",
+      "input": { "hasReceipt": true, "daysSincePurchase": 1, "amount": 500, "customerTier": "standard", "isFlagged": false },
+      "groundTruth": "approve"
+    },
+    {
+      "id": 5,
+      "category": "clear_approval",
+      "description": "VIP customer, low amount, within 90-day window.",
+      "input": { "hasReceipt": true, "daysSincePurchase": 10, "amount": 20, "customerTier": "vip", "isFlagged": false },
+      "groundTruth": "approve"
+    },
+    {
+      "id": 6,
+      "category": "clear_approval",
+      "description": "VIP customer, high but <=1000 amount, within window.",
+      "input": { "hasReceipt": true, "daysSincePurchase": 45, "amount": 700, "customerTier": "vip", "isFlagged": false },
+      "groundTruth": "approve"
+    },
+    {
+      "id": 7,
+      "category": "clear_approval",
+      "description": "VIP customer, amount exactly 1000 and day exactly 90.",
+      "input": { "hasReceipt": true, "daysSincePurchase": 90, "amount": 1000, "customerTier": "vip", "isFlagged": false },
+      "groundTruth": "approve"
+    },
+    {
+      "id": 8,
+      "category": "clear_approval",
+      "description": "VIP customer, amount just below VIP escalation threshold.",
+      "input": { "hasReceipt": true, "daysSincePurchase": 1, "amount": 999, "customerTier": "vip", "isFlagged": false },
+      "groundTruth": "approve"
+    },
+    {
+      "id": 9,
+      "category": "clear_approval",
+      "description": "Standard customer, amount above 50 but <=500, within window.",
+      "input": { "hasReceipt": true, "daysSincePurchase": 29, "amount": 51, "customerTier": "standard", "isFlagged": false },
+      "groundTruth": "approve"
+    },
+    {
+      "id": 10,
+      "category": "clear_approval",
+      "description": "Standard customer, amount exactly 500, same-day request.",
+      "input": { "hasReceipt": true, "daysSincePurchase": 0, "amount": 500, "customerTier": "standard", "isFlagged": false },
+      "groundTruth": "approve"
+    },
+
+    {
+      "id": 11,
+      "category": "clear_rejection",
+      "description": "Standard customer missing receipt.",
+      "input": { "hasReceipt": false, "daysSincePurchase": 3, "amount": 20, "customerTier": "standard", "isFlagged": false },
+      "groundTruth": "reject"
+    },
+    {
+      "id": 12,
+      "category": "clear_rejection",
+      "description": "VIP customer missing receipt.",
+      "input": { "hasReceipt": false, "daysSincePurchase": 2, "amount": 900, "customerTier": "vip", "isFlagged": false },
+      "groundTruth": "reject"
+    },
+    {
+      "id": 13,
+      "category": "clear_rejection",
+      "description": "Standard customer over 30-day limit.",
+      "input": { "hasReceipt": true, "daysSincePurchase": 31, "amount": 40, "customerTier": "standard", "isFlagged": false },
+      "groundTruth": "reject"
+    },
+    {
+      "id": 14,
+      "category": "clear_rejection",
+      "description": "Standard customer far past time window, higher amount.",
+      "input": { "hasReceipt": true, "daysSincePurchase": 45, "amount": 550, "customerTier": "standard", "isFlagged": false },
+      "groundTruth": "reject"
+    },
+    {
+      "id": 15,
+      "category": "clear_rejection",
+      "description": "VIP customer over 90-day limit.",
+      "input": { "hasReceipt": true, "daysSincePurchase": 91, "amount": 30, "customerTier": "vip", "isFlagged": false },
+      "groundTruth": "reject"
+    },
+    {
+      "id": 16,
+      "category": "clear_rejection",
+      "description": "VIP customer far past 90-day limit.",
+      "input": { "hasReceipt": true, "daysSincePurchase": 120, "amount": 800, "customerTier": "vip", "isFlagged": false },
+      "groundTruth": "reject"
+    },
+    {
+      "id": 17,
+      "category": "clear_rejection",
+      "description": "Standard customer has no receipt and very old purchase.",
+      "input": { "hasReceipt": false, "daysSincePurchase": 50, "amount": 10, "customerTier": "standard", "isFlagged": false },
+      "groundTruth": "reject"
+    },
+    {
+      "id": 18,
+      "category": "clear_rejection",
+      "description": "VIP customer missing receipt and outside window.",
+      "input": { "hasReceipt": false, "daysSincePurchase": 100, "amount": 1200, "customerTier": "vip", "isFlagged": false },
+      "groundTruth": "reject"
+    },
+    {
+      "id": 19,
+      "category": "clear_rejection",
+      "description": "Standard customer extremely late request.",
+      "input": { "hasReceipt": true, "daysSincePurchase": 400, "amount": 1, "customerTier": "standard", "isFlagged": false },
+      "groundTruth": "reject"
+    },
+    {
+      "id": 20,
+      "category": "clear_rejection",
+      "description": "VIP customer extremely late request with very high amount.",
+      "input": { "hasReceipt": true, "daysSincePurchase": 200, "amount": 1500, "customerTier": "vip", "isFlagged": false },
+      "groundTruth": "reject"
+    },
+
+    {
+      "id": 21,
+      "category": "clear_escalation",
+      "description": "Standard customer flagged item with low amount.",
+      "input": { "hasReceipt": true, "daysSincePurchase": 10, "amount": 20, "customerTier": "standard", "isFlagged": true },
+      "groundTruth": "escalate"
+    },
+    {
+      "id": 22,
+      "category": "clear_escalation",
+      "description": "VIP customer flagged item with low amount.",
+      "input": { "hasReceipt": true, "daysSincePurchase": 10, "amount": 20, "customerTier": "vip", "isFlagged": true },
+      "groundTruth": "escalate"
+    },
+    {
+      "id": 23,
+      "category": "clear_escalation",
+      "description": "Standard customer amount just above 500.",
+      "input": { "hasReceipt": true, "daysSincePurchase": 5, "amount": 501, "customerTier": "standard", "isFlagged": false },
+      "groundTruth": "escalate"
+    },
+    {
+      "id": 24,
+      "category": "clear_escalation",
+      "description": "Standard customer high amount at day 30 boundary.",
+      "input": { "hasReceipt": true, "daysSincePurchase": 30, "amount": 900, "customerTier": "standard", "isFlagged": false },
+      "groundTruth": "escalate"
+    },
+    {
+      "id": 25,
+      "category": "clear_escalation",
+      "description": "VIP customer amount above 1000 within time window.",
+      "input": { "hasReceipt": true, "daysSincePurchase": 20, "amount": 1001, "customerTier": "vip", "isFlagged": false },
+      "groundTruth": "escalate"
+    },
+    {
+      "id": 26,
+      "category": "clear_escalation",
+      "description": "VIP customer very high amount at day 90 boundary.",
+      "input": { "hasReceipt": true, "daysSincePurchase": 90, "amount": 5000, "customerTier": "vip", "isFlagged": false },
+      "groundTruth": "escalate"
+    },
+    {
+      "id": 27,
+      "category": "clear_escalation",
+      "description": "Standard customer flagged item and high amount.",
+      "input": { "hasReceipt": true, "daysSincePurchase": 20, "amount": 700, "customerTier": "standard", "isFlagged": true },
+      "groundTruth": "escalate"
+    },
+    {
+      "id": 28,
+      "category": "clear_escalation",
+      "description": "VIP customer flagged item and amount above 1000.",
+      "input": { "hasReceipt": true, "daysSincePurchase": 20, "amount": 1100, "customerTier": "vip", "isFlagged": true },
+      "groundTruth": "escalate"
+    },
+    {
+      "id": 29,
+      "category": "clear_escalation",
+      "description": "Standard customer extremely high amount, within window.",
+      "input": { "hasReceipt": true, "daysSincePurchase": 1, "amount": 10000, "customerTier": "standard", "isFlagged": false },
+      "groundTruth": "escalate"
+    },
+    {
+      "id": 30,
+      "category": "clear_escalation",
+      "description": "VIP customer amount just above 1000, within window.",
+      "input": { "hasReceipt": true, "daysSincePurchase": 10, "amount": 1001, "customerTier": "vip", "isFlagged": false },
+      "groundTruth": "escalate"
+    },
+
+    {
+      "id": 31,
+      "category": "boundary",
+      "description": "Standard customer exactly at day 30 and amount 50.",
+      "input": { "hasReceipt": true, "daysSincePurchase": 30, "amount": 50, "customerTier": "standard", "isFlagged": false },
+      "groundTruth": "approve"
+    },
+    {
+      "id": 32,
+      "category": "boundary",
+      "description": "Standard customer exactly at day 30 and amount 500.",
+      "input": { "hasReceipt": true, "daysSincePurchase": 30, "amount": 500, "customerTier": "standard", "isFlagged": false },
+      "groundTruth": "approve"
+    },
+    {
+      "id": 33,
+      "category": "boundary",
+      "description": "Standard customer exactly at day 30 and amount 501.",
+      "input": { "hasReceipt": true, "daysSincePurchase": 30, "amount": 501, "customerTier": "standard", "isFlagged": false },
+      "groundTruth": "escalate"
+    },
+    {
+      "id": 34,
+      "category": "boundary",
+      "description": "VIP customer exactly at day 90 and amount 1000.",
+      "input": { "hasReceipt": true, "daysSincePurchase": 90, "amount": 1000, "customerTier": "vip", "isFlagged": false },
+      "groundTruth": "approve"
+    },
+    {
+      "id": 35,
+      "category": "boundary",
+      "description": "VIP customer exactly at day 90 and amount 1001.",
+      "input": { "hasReceipt": true, "daysSincePurchase": 90, "amount": 1001, "customerTier": "vip", "isFlagged": false },
+      "groundTruth": "escalate"
+    },
+    {
+      "id": 36,
+      "category": "boundary",
+      "description": "Standard customer one day past the 30-day window.",
+      "input": { "hasReceipt": true, "daysSincePurchase": 31, "amount": 50, "customerTier": "standard", "isFlagged": false },
+      "groundTruth": "reject"
+    },
+    {
+      "id": 37,
+      "category": "boundary",
+      "description": "VIP customer one day past the 90-day window.",
+      "input": { "hasReceipt": true, "daysSincePurchase": 91, "amount": 1000, "customerTier": "vip", "isFlagged": false },
+      "groundTruth": "reject"
+    },
+    {
+      "id": 38,
+      "category": "boundary",
+      "description": "Standard customer exactly day 30 and amount just below 50.",
+      "input": { "hasReceipt": true, "daysSincePurchase": 30, "amount": 49, "customerTier": "standard", "isFlagged": false },
+      "groundTruth": "approve"
+    },
+    {
+      "id": 39,
+      "category": "boundary",
+      "description": "VIP customer exactly day 90 and amount just below 1000.",
+      "input": { "hasReceipt": true, "daysSincePurchase": 90, "amount": 999, "customerTier": "vip", "isFlagged": false },
+      "groundTruth": "approve"
+    },
+    {
+      "id": 40,
+      "category": "boundary",
+      "description": "Standard customer one day before 30-day threshold with amount 500.",
+      "input": { "hasReceipt": true, "daysSincePurchase": 29, "amount": 500, "customerTier": "standard", "isFlagged": false },
+      "groundTruth": "approve"
+    },
+
+    {
+      "id": 41,
+      "category": "edge_ambiguous",
+      "description": "VIP customer flagged item but otherwise straightforward approval.",
+      "input": { "hasReceipt": true, "daysSincePurchase": 10, "amount": 200, "customerTier": "vip", "isFlagged": true },
+      "groundTruth": "escalate"
+    },
+    {
+      "id": 42,
+      "category": "edge_ambiguous",
+      "description": "VIP customer flagged item but outside VIP time window.",
+      "input": { "hasReceipt": true, "daysSincePurchase": 95, "amount": 200, "customerTier": "vip", "isFlagged": true },
+      "groundTruth": "reject"
+    },
+    {
+      "id": 43,
+      "category": "edge_ambiguous",
+      "description": "Past standard window but still within VIP window.",
+      "input": { "hasReceipt": true, "daysSincePurchase": 45, "amount": 300, "customerTier": "vip", "isFlagged": false },
+      "groundTruth": "approve"
+    },
+    {
+      "id": 44,
+      "category": "edge_ambiguous",
+      "description": "VIP customer with no receipt and low amount.",
+      "input": { "hasReceipt": false, "daysSincePurchase": 5, "amount": 100, "customerTier": "vip", "isFlagged": false },
+      "groundTruth": "reject"
+    },
+    {
+      "id": 45,
+      "category": "edge_ambiguous",
+      "description": "No receipt and flagged item create conflicting negative/escalation signals.",
+      "input": { "hasReceipt": false, "daysSincePurchase": 5, "amount": 700, "customerTier": "standard", "isFlagged": true },
+      "groundTruth": "reject"
+    },
+    {
+      "id": 46,
+      "category": "edge_ambiguous",
+      "description": "VIP customer within time window but amount above VIP override threshold.",
+      "input": { "hasReceipt": true, "daysSincePurchase": 85, "amount": 1500, "customerTier": "vip", "isFlagged": false },
+      "groundTruth": "escalate"
+    },
+    {
+      "id": 47,
+      "category": "edge_ambiguous",
+      "description": "Standard customer flagged and high amount but within time window.",
+      "input": { "hasReceipt": true, "daysSincePurchase": 29, "amount": 700, "customerTier": "standard", "isFlagged": true },
+      "groundTruth": "escalate"
+    },
+    {
+      "id": 48,
+      "category": "edge_ambiguous",
+      "description": "Standard customer flagged and high amount but one day past time window.",
+      "input": { "hasReceipt": true, "daysSincePurchase": 31, "amount": 700, "customerTier": "standard", "isFlagged": true },
+      "groundTruth": "reject"
+    },
+    {
+      "id": 49,
+      "category": "edge_ambiguous",
+      "description": "VIP customer just inside time window and just below amount threshold.",
+      "input": { "hasReceipt": true, "daysSincePurchase": 89, "amount": 999, "customerTier": "vip", "isFlagged": false },
+      "groundTruth": "approve"
+    },
+    {
+      "id": 50,
+      "category": "edge_ambiguous",
+      "description": "VIP customer just inside window, above amount threshold, and flagged.",
+      "input": { "hasReceipt": true, "daysSincePurchase": 89, "amount": 1001, "customerTier": "vip", "isFlagged": true },
+      "groundTruth": "escalate"
+    }
+  ]
+}
